@@ -1,0 +1,88 @@
+# ===========================================================================
+#  .htaccess — Limpieza de Incendios Madrid
+#  Requiere hosting Apache con mod_rewrite + mod_headers (DreamHost/cPanel…).
+# ===========================================================================
+
+Options -Indexes
+DirectoryIndex index.html
+
+# ---------------------------------------------------------------------------
+# 1) Redirecciones 301 del sitio WordPress antiguo (Search Console: 404 / 5xx /
+#    "rastreada sin indexar"). 7 silos de categoría con cientos de páginas por
+#    municipio/distrito. Como el sitio nuevo es de una sola página, la posición
+#    más natural es la home. Rutas relativas → válidas en cualquier dominio.
+#
+#    NOTA: cuando existan las landings reales (ver SEO-PLAN-MADRID.md), cambiar
+#    el destino "/" de cada bloque por su landing específica (p. ej. Torrejón →
+#    /limpieza-incendios-torrejon-de-ardoz/).
+# ---------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Silos duplicados / con typo → home
+  RewriteRule ^limpieza-incendios-madrid-2(/.*)?$      / [R=301,L]
+  RewriteRule ^limpieza-por-incensios-madrid(/.*)?$    / [R=301,L]
+  RewriteRule ^incendios-madrid(/.*)?$                 / [R=301,L]
+  RewriteRule ^limpieza-post-incendio-2(/.*)?$         / [R=301,L]
+  RewriteRule ^limpieza-post-incendio(/.*)?$           / [R=301,L]
+  RewriteRule ^limpieza-de-incendio-madrid(/.*)?$      / [R=301,L]
+
+  # Silo cuyo raíz reservamos para la futura landing de Madrid capital:
+  # redirigimos SOLO las páginas hijas (.+), no el directorio raíz.
+  RewriteRule ^limpieza-incendios-madrid/.+           / [R=301,L]
+
+  # -------------------------------------------------------------------------
+  # 2) Canonicalización (genérica, sin fijar dominio para no elegir .es/.com
+  #    hasta confirmar el dominio definitivo): forzar HTTPS + quitar www.
+  # -------------------------------------------------------------------------
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  RewriteCond %{HTTP_HOST} ^www\.(.+)$ [NC]
+  RewriteRule ^ https://%1%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# ---------------------------------------------------------------------------
+# 3) Cabeceras de seguridad (aditivas, no rompen nada del sitio actual).
+#    CSP se pospone a cuando las fuentes estén autoalojadas (SEO-PLAN T-20),
+#    para no bloquear Google Fonts / imágenes externas actuales.
+# ---------------------------------------------------------------------------
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=(), payment=(), usb=()"
+</IfModule>
+
+# ---------------------------------------------------------------------------
+# 4) Caché de estáticos (1 año) y HTML (1 hora).
+# ---------------------------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/html                "access plus 1 hour"
+  ExpiresByType text/css                 "access plus 1 year"
+  ExpiresByType application/javascript   "access plus 1 year"
+  ExpiresByType image/webp               "access plus 1 year"
+  ExpiresByType image/jpeg               "access plus 1 year"
+  ExpiresByType image/png                "access plus 1 year"
+  ExpiresByType image/svg+xml            "access plus 1 year"
+  ExpiresByType font/woff2               "access plus 1 year"
+</IfModule>
+
+# ---------------------------------------------------------------------------
+# 5) Compresión Brotli + GZIP.
+# ---------------------------------------------------------------------------
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/css application/javascript image/svg+xml
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml
+</IfModule>
+
+# ---------------------------------------------------------------------------
+# 6) No servir documentación ni ficheros internos.
+# ---------------------------------------------------------------------------
+<FilesMatch "(^\.htaccess$|^\.env|^\.git|composer\.(json|lock)$|\.md$|^README)">
+  Require all denied
+</FilesMatch>

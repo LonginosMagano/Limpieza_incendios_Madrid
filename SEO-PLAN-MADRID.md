@@ -20,12 +20,16 @@
 | `{{EMAIL}}` | `info@limpiezadeincendiosmadrid.es` |
 | `{{KEYWORD}}` | `limpieza de incendios` |
 | `{{SLUG_LOCAL}}` | `limpieza-incendios-{{poblacion}}` |
-| `{{AUTOR}}` | *(pendiente de definir — persona real)* |
-| `{{AUTOR_SLUG}}` | `/equipo/{{autor-slug}}/` |
+| `{{AUTOR}}` | `Javier Larreta` |
+| `{{AUTOR_CARGO}}` | `CEO · Ingeniero Químico` |
+| `{{AUTOR_SLUG}}` | `/equipo/javier-larreta/` |
 | `{{MATRIZ}}` | `Grupo Fénix` |
 
-> ⚠️ **Bloqueante para E-E-A-T**: necesitamos el nombre real, cargo y credenciales
-> de la persona que firmará los contenidos. Sin dato real no se inventa (penaliza).
+> ✅ **Autor confirmado**: **Javier Larreta**, CEO e Ingeniero Químico — firma
+> los artículos del blog. Su perfil (`Person` schema) irá en `/equipo/javier-larreta/`
+> con `jobTitle` = "CEO", `hasCredential` = "Ingeniería Química", y será el `author`
+> de todos los `Article`. Perfil de ingeniero químico = fuerte señal E-E-A-T para
+> temas de descontaminación/toxicidad del hollín.
 
 ---
 
@@ -87,8 +91,8 @@ tráfico · **P2** = capa de confianza y AEO · **P3** = rendimiento y pulido.
 - [ ] **T-05** Añadir a la Home los schemas que faltan: **`Organization` +
       `WebSite`** (con `potentialAction` SearchAction opcional).
 - [ ] **T-06** Enriquecer el `LocalBusiness` de la Home con `hasOfferCatalog`
-      (los 8 servicios) y `aggregateRating` **solo si hay reseñas reales
-      verificables**; si no las hay, dejarlo fuera (no inventar).
+      (los 8 servicios). **`aggregateRating`: en pausa por decisión del cliente
+      ("de momento las dejamos")** — no se añade valoración al schema por ahora.
 
 ### 🟠 P1 — Motor de tráfico: landings servicio × Madrid (1–2 semanas)
 
@@ -114,11 +118,11 @@ tráfico · **P2** = capa de confianza y AEO · **P3** = rendimiento y pulido.
 
 ### 🟡 P2 — Capa de confianza (E-E-A-T) + AEO/GEO (1–2 semanas)
 
-- [ ] **T-14** Definir **autor real** (nombre, cargo, credenciales, foto) —
-      *bloqueante, requiere dato del cliente*.
-- [ ] **T-15** Crear índice `/equipo/` y **perfil de autor** en `/equipo/{{slug}}/`
-      con schema `Person` (`jobTitle`, `knowsAbout[]`, `hasCredential[]`,
-      `worksFor` → Organization).
+- [x] **T-14** Definir **autor real** — ✅ **Javier Larreta, CEO · Ingeniero
+      Químico** (falta solo su foto para el perfil).
+- [ ] **T-15** Crear índice `/equipo/` y **perfil de autor** en
+      `/equipo/javier-larreta/` con schema `Person` (`jobTitle` = CEO,
+      `hasCredential` = Ingeniería Química, `knowsAbout[]`, `worksFor` → Organization).
 - [ ] **T-16** Montar **blog** (`/blog/`) con plantilla de post: respuesta directa
       de 40–60 palabras al inicio, byline visible bajo el H1, schema
       `Article (author=Person) + HowTo + FAQPage + Breadcrumb`.
@@ -231,10 +235,43 @@ Una landing se da por terminada cuando cumple:
 
 ---
 
+## 5.bis Migración de URLs antiguas (Search Console) — HECHO
+
+Search Console reportó **2.669 URLs únicas** con error en el dominio
+`limpiezadeincendiomadrid.com` (404, error de servidor 5xx y "rastreada sin
+indexar"). Todas pertenecen a un **sitio WordPress antiguo** organizado en 7
+silos de categoría, todas páginas hijas por municipio/distrito:
+
+| Silo antiguo | URLs | Acción |
+|---|---|---|
+| `/limpieza-incendios-madrid-2/…` | 536 | 301 → `/` |
+| `/limpieza-por-incensios-madrid/…` (typo) | 522 | 301 → `/` |
+| `/incendios-madrid/…` | 517 | 301 → `/` |
+| `/limpieza-post-incendio-2/…` | 487 | 301 → `/` |
+| `/limpieza-post-incendio/…` | 274 | 301 → `/` |
+| `/limpieza-incendios-madrid/…` (solo hijas) | 195 | 301 → `/` |
+| `/limpieza-de-incendio-madrid/…` | 138 | 301 → `/` |
+
+Implementado en **`.htaccess`** con reglas por prefijo (no 2.669 reglas). Destino
+provisional = home; cuando existan las landings de municipio/servicio (T-09/T-10),
+se reapuntará cada silo a su landing específica para una migración aún más natural.
+
+> ⚠️ **Incidencia de dominio pendiente de confirmar**: Search Console rastrea
+> `limpiezadeincendiomadrid.com` (incendio **singular**, **.com**), pero el repo
+> (`canonical`, `sitemap.xml`, `og:*`, `contact.php`) usa
+> `limpiezadeincendiosmadrid.es` (incendios **plural**, **.es**). Hay que unificar
+> el dominio canónico o los `canonical` estarán apuntando fuera del dominio real.
+
+---
+
 ## 6. Riesgos / bloqueantes
 
-- **Autor real (E-E-A-T)**: sin datos verificables no se implementa T-14/T-15.
-- **`aggregateRating`**: prohibido inventar reseñas; solo con valoraciones reales.
+- **Autor real (E-E-A-T)**: ✅ resuelto — Javier Larreta (falta su foto).
+- **`aggregateRating`**: en pausa por decisión del cliente ("de momento las dejamos").
+- **Dominio canónico (.com vs .es)**: pendiente de confirmar cuál es el definitivo.
+- **Blog / color de títulos**: los títulos de los posts se ven del color del fondo
+  (ilegibles). El template de blog no está en este repo → hay que localizar dónde
+  vive el blog (WordPress .com u otra plataforma) para corregir el CSS.
 - **Fotos antes/después**: hoy son placeholders `picsum`; se necesitan imágenes
   reales para credibilidad y para las WebP de T-19.
 - **Hosting**: se asume Apache/PHP (por `contact.php`). Si migrase a GitHub
